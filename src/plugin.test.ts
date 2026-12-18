@@ -3,6 +3,7 @@ import { build } from 'esbuild';
 import type { PluginBuild } from 'esbuild';
 
 import { describe, expect, it } from 'vitest';
+import { trimIndentation } from '@webdeveric/utils/trimIndentation';
 
 import { definePlugin, PLUGIN_NAME } from './plugin.js';
 
@@ -65,5 +66,39 @@ describe('Usage with esbuild', () => {
     });
 
     expect(results.outputFiles.at(0)?.text.trim()).toBe('console.log("Test Testerson");');
+  });
+
+  it('Multiple plugin instances do not conflict', async () => {
+    const results = await build({
+      write: false,
+      stdin: {
+        contents: trimIndentation(`
+          console.log(Some.Name);
+          console.log(Some.Title);
+          console.log(Some.Value);
+        `),
+      },
+      plugins: [
+        definePlugin({
+          Some: {
+            Name: 'Test Testerson',
+          },
+        }),
+        definePlugin({
+          Some: {
+            Value: 100,
+            Title: 'Software Engineer',
+          },
+        }),
+      ],
+    });
+
+    expect(results.outputFiles.at(0)?.text.trim()).toBe(
+      trimIndentation(`
+        console.log("Test Testerson");
+        console.log("Software Engineer");
+        console.log(100);
+      `),
+    );
   });
 });
